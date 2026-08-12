@@ -255,12 +255,30 @@ export class AudioEngine {
     if (state.sound === "digital") {
       osc.type = "square";
       osc.frequency.value = isAccent ? 1760 : 1318;
+      const vol = isAccent ? state.accentVolume : state.regularVolume;
+      gain.gain.setValueAtTime(vol, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.03);
+      osc.start(time);
+      osc.stop(time + 0.03);
+      return;
     } else if (state.sound === "wood") {
       osc.type = "sine";
       osc.frequency.value = isAccent ? 880 : 660;
+      const vol = isAccent ? state.accentVolume : state.regularVolume;
+      gain.gain.setValueAtTime(vol, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.03);
+      osc.start(time);
+      osc.stop(time + 0.03);
+      return;
     } else if (state.sound === "clave") {
       osc.type = "triangle";
       osc.frequency.value = isAccent ? 2500 : 2000;
+      const vol = isAccent ? state.accentVolume : state.regularVolume;
+      gain.gain.setValueAtTime(vol, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.03);
+      osc.start(time);
+      osc.stop(time + 0.03);
+      return;
     } else if (state.sound === "drum") {
       if (isAccent) {
         osc.frequency.setValueAtTime(150, time);
