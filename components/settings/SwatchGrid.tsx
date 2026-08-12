@@ -2,6 +2,7 @@ import type { MetronomeEngine } from "@/components/metronome/engine";
 import type { MetronomeState } from "@/components/metronome/engine";
 
 const THEME_SWATCHES = [
+  { theme: "random", className: "s-random", label: "Random" },
   { theme: "walnut", className: "s-walnut", label: "Walnut" },
   { theme: "cyberpunk", className: "s-cyberpunk", label: "Cyber" },
   { theme: "bubblegum", className: "s-bubblegum", label: "Gum" },

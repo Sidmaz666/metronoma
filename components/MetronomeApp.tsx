@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { MetronomeEngine, MORE_SIGNATURES } from "@/components/metronome/engine";
 import MainView from "@/components/view/MainView";
 import SettingsView from "@/components/view/SettingsView";
+import SyncDebug from "@/components/debug/SyncDebug";
 
 export default function MetronomeApp() {
   const [engine] = useState(() => new MetronomeEngine());
@@ -20,12 +21,13 @@ export default function MetronomeApp() {
 
   // Themes are applied by swapping CSS variables on body[data-theme="..."];
   // React state alone won't retheme the page, so mirror the choice onto <body>.
+  // An active "random" selection resolves to a stable concrete theme first.
   useEffect(() => {
-    document.body.dataset.theme = ui.theme;
+    document.body.dataset.theme = ui.activeTheme ?? "walnut";
     return () => {
       delete document.body.dataset.theme;
     };
-  }, [ui.theme]);
+  }, [ui.activeTheme]);
 
   // Popover is fixed-positioned from body root (anchored to the More button),
   // exactly like the reference's updatePopoverPosition().
@@ -93,6 +95,7 @@ export default function MetronomeApp() {
   return (
     <>
       <div className={`ambient-bg mode-${ui.ambientMode}`} id="ambientBg" />
+      <SyncDebug engine={engine} />
       <div
         className={`backdrop${popoverOpen ? " show" : ""}`}
         id="backdrop"

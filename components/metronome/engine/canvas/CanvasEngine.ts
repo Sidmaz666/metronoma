@@ -12,7 +12,7 @@ import { isMathStyle, renderCandle, renderMath } from "./effects";
 
 export interface CanvasDeps {
   getState: () => MetronomeState;
-  getAudioTime: () => number;
+  getAudibleTime: () => number;
   getStartTime: () => number;
 }
 
@@ -32,12 +32,12 @@ export class CanvasEngine {
   private burstSpawned: { value: boolean } = { value: false };
 
   private getState: () => MetronomeState;
-  private getAudioTime: () => number;
+  private getAudibleTime: () => number;
   private getStartTime: () => number;
 
   constructor(deps: CanvasDeps) {
     this.getState = deps.getState;
-    this.getAudioTime = deps.getAudioTime;
+    this.getAudibleTime = deps.getAudibleTime;
     this.getStartTime = deps.getStartTime;
   }
 
@@ -90,12 +90,15 @@ export class CanvasEngine {
 
     let continuousBeat = 0;
     if (state.isPlaying) {
-      const now = this.getAudioTime();
+      const now = Math.max(
+        this.getAudibleTime(),
+        this.getStartTime()
+      );
       const elapsed = now - this.getStartTime();
       const beatDuration = 60.0 / state.bpm;
       continuousBeat = elapsed / beatDuration;
     } else {
-      continuousBeat = ((performance.now() - this.idleStartTime) / 1000) * (state.bpm / 60);
+      continuousBeat = ((performance.now() - this.idleStartTime) / 1000) * (state.bpm / 60) * 0.5;
     }
 
     const beatPhase = continuousBeat % 1;

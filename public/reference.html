@@ -14,6 +14,10 @@
             --bg-room: #080605; --housing-base: #3e2723; --housing-light: #5d4037; --housing-dark: #2b1b17; --housing-shadow: #1a0f0c;
             --housing-texture: repeating-linear-gradient(90deg, transparent 0px, transparent 4px, rgba(0,0,0,0.03) 4px, rgba(0,0,0,0.03) 5px);
             --metal-base: #cd7f32; --metal-light: #e8a878; --metal-dark: #8c5a2b; --metal-shadow: #5c3a1a;
+            /* Play/tap button glow is a steady accent-derived halo: fixed
+               brightness, per-theme hue, so every control reads clearly
+               without being harsh. */
+            --btn-glow: color-mix(in srgb, var(--accent-btn-bg) 50%, transparent);
             --signal-color: #d32f2f; --signal-glow: rgba(211, 47, 47, 0.8);
             --text-main: #d7ccc8; --text-dim: #a87850; 
             --btn-active-text: #1a0f0c; 
@@ -197,7 +201,7 @@
         /* 14. Cyberpunk Future */
         body[data-theme="synth"] {
             --bg-room: #1a0a1f; --housing-base: #2a0e35; --housing-light: #4d1a59; --housing-dark: #1a0a1f; --housing-shadow: #0d0512;
-            --housing-texture: linear-gradient(180deg, transparent 0%, transparent 90%, var(--metal-base) 90%, var(--metal-base) 100%);
+            --housing-texture: linear-gradient(180deg, transparent 0%, transparent 88%, color-mix(in srgb, var(--metal-base) 35%, transparent) 96%, color-mix(in srgb, var(--metal-base) 60%, transparent) 100%);
             --metal-base: #ff00ff; --metal-light: #ff66ff; --metal-dark: #b300b3; --metal-shadow: #660066;
             --signal-color: #00ffff; --signal-glow: rgba(0, 255, 255, 0.8);
             --text-main: #ffffff; --text-dim: #ff66ff;
@@ -225,7 +229,8 @@
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
-        html, body { overscroll-behavior: none; touch-action: manipulation; width: 100vw; height: 100vh; }
+        html, body { overscroll-behavior: none; touch-action: manipulation; width: 100vw; height: 100dvh; }
+        @supports not (height: 100dvh) { html, body { height: 100vh; } }
         body { font-family: var(--font-mono); background-color: var(--bg-room); display: flex; justify-content: center; align-items: center; overflow: hidden; padding: 0; transition: background-color 0.5s ease; }
         @media (min-width: 600px) { body { padding: 20px; } }
         button, .toggle, .swatch, input[type="color"], .pop-btn { cursor: pointer; }
@@ -250,8 +255,21 @@
         .app-shell.nav-open .view-settings { transform: translateX(0); opacity: 1; pointer-events: all; }
 
         .metronome-housing { position: relative; width: 100%; height: 100%; background-color: var(--housing-base); background-image: var(--housing-texture); background-size: var(--housing-texture-size, auto); display: flex; flex-direction: column; overflow: hidden; transition: box-shadow 0.05s ease-out; }
-        .metronome-housing.beat-flash { box-shadow: inset 0 0 0 4px var(--metal-light), inset 0 0 40px 10px var(--ambient-color); }
-        @media (min-width: 600px) { .metronome-housing.beat-flash { box-shadow: none; } }
+        /* The border pulse snaps on with the beat and fades out — a box-shadow
+           transition would ramp it in ~50ms late, which reads as out of sync. */
+        .metronome-housing.beat-flash { animation: housing-flash 0.12s ease-out; }
+        .metronome-housing.beat-flash.accent-beat { animation: housing-flash-accent 0.12s ease-out; }
+        @keyframes housing-flash {
+            0% { box-shadow: inset 0 0 0 4px var(--metal-light), inset 0 0 40px 10px var(--ambient-color); }
+            100% { box-shadow: inset 0 0 0 4px transparent, inset 0 0 40px 10px transparent; }
+        }
+        @keyframes housing-flash-accent {
+            0% { box-shadow: inset 0 0 0 4px var(--signal-color), inset 0 0 40px 10px var(--ambient-color); }
+            100% { box-shadow: inset 0 0 0 4px transparent, inset 0 0 40px 10px transparent; }
+        }
+        @media (min-width: 600px) {
+            .metronome-housing.beat-flash, .metronome-housing.beat-flash.accent-beat { box-shadow: none; animation: none; }
+        }
 
         .metronome-housing::after { content: ''; position: absolute; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.12'/%3E%3C/svg%3E"); pointer-events: none; z-index: 1; opacity: 0.5; mix-blend-mode: overlay; }
 
@@ -261,6 +279,7 @@
         .time-sig-display { position: absolute; top: 50%; right: 10px; transform: translateY(-50%); color: var(--metal-base); font-family: var(--font-display); font-weight: 700; font-size: 20px; background: rgba(0,0,0,0.3); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border-color); z-index: 20; }
         .bpm-value { font-family: var(--font-display); font-weight: 900; font-size: clamp(42px, 10dvh, 64px); line-height: 1; color: var(--metal-light); text-shadow: 0 0 20px var(--metal-dark); transition: color 0.05s ease, text-shadow 0.05s ease; }
         .bpm-value.tick { color: #fff; text-shadow: 0 0 30px var(--signal-glow); }
+        .bpm-value.tick.accent-beat { color: var(--signal-color); text-shadow: 0 0 30px var(--signal-color); }
         .bpm-label { font-size: clamp(8px, 1.5dvw, 10px); color: var(--metal-dark); letter-spacing: 0.3em; text-transform: uppercase; margin-top: 6px; font-weight: 700; }
         .bpm-marking { font-family: var(--font-display); font-style: italic; font-size: clamp(12px, 2dvw, 14px); color: var(--metal-base); margin-top: 2px; }
 
@@ -314,6 +333,7 @@
         .led-bars { display: flex; gap: 12px; justify-content: center; flex-wrap: nowrap; max-width: 100%; overflow: hidden; }
         .led-bar { width: 12px; height: 40px; background: var(--housing-shadow); border-radius: 6px; transition: background 0.1s, height 0.1s; flex-shrink: 0; }
         .led-bar.active { background: var(--metal-base); height: 50px; box-shadow: 0 0 15px var(--metal-base); }
+        .led-bar.accent.active { background: var(--signal-color); height: 50px; box-shadow: 0 0 15px var(--signal-color); }
         
         .l-style-matrix .led-orb { display: none; }
         .l-style-matrix .led-bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 80px; }
@@ -332,11 +352,11 @@
         .ctrl-btn.active { background: var(--metal-base); color: var(--btn-active-text); border-color: var(--metal-light); box-shadow: 0 0 12px var(--metal-base); }
         
         .tap-btn { border-color: var(--accent-btn-bg); color: var(--accent-btn-bg); background: rgba(0,0,0,0.2); }
-        .tap-btn:active { background: var(--accent-btn-bg); color: var(--accent-btn-text); box-shadow: 0 0 15px var(--signal-glow); transform: scale(0.95); }
-        .play-btn { width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, var(--accent-btn-bg), var(--housing-shadow)); border: 3px solid var(--housing-shadow); margin: 0 auto; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 16px rgba(0,0,0,0.8), 0 0 30px var(--signal-glow); transition: transform 0.15s ease; }
+        .tap-btn:active { background: var(--accent-btn-bg); color: var(--accent-btn-text); box-shadow: 0 0 15px var(--btn-glow); transform: scale(0.95); }
+        .play-btn { width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, var(--accent-btn-bg), var(--housing-shadow)); border: 3px solid var(--housing-shadow); margin: 0 auto; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 16px rgba(0,0,0,0.8), 0 0 30px var(--btn-glow); transition: transform 0.15s ease; }
         .play-btn:hover { transform: scale(1.05); }
         .play-btn:active { transform: scale(0.95); }
-        .play-btn.playing { background: radial-gradient(circle at 30% 30%, var(--metal-light), var(--metal-base)); box-shadow: 0 8px 16px rgba(0,0,0,0.8), 0 0 35px var(--metal-base); }
+        .play-btn.playing { background: radial-gradient(circle at 30% 30%, var(--metal-light), var(--metal-base)); box-shadow: 0 8px 16px rgba(0,0,0,0.8), 0 0 35px var(--btn-glow); }
         .play-icon { width: 0; height: 0; border-top: 10px solid transparent; border-bottom: 10px solid transparent; border-left: 16px solid var(--accent-btn-text); margin-left: 4px; }
         .pause-icon { width: 14px; height: 18px; border-left: 5px solid var(--accent-btn-text); border-right: 5px solid var(--accent-btn-text); box-sizing: border-box; }
         .more-btn i { width: 12px; height: 12px; margin-left: 4px; pointer-events: none; }
@@ -748,13 +768,21 @@
         let lookahead = 25.0;
         let timerID = null;
         let domAnimationID = null;
+        let lastTickBeat = -1;
         let startTime = 0;
         let noiseBuffer = null;
 
-        // --- Haptics Engine ---
-        function vibrate(pattern) {
-            if (state.haptics && navigator.vibrate) navigator.vibrate(pattern);
-        }
+// --- Haptics Engine ---
+function scaleHaptic(intensity, ms) { return Math.max(1, Math.round(ms * intensity)); }
+function vibrate(pattern) {
+  if (!state.haptics || !navigator.vibrate) return;
+  const intensity = Math.max(0, Math.min(1, state.hapticIntensity ?? 1));
+  if (intensity <= 0) return;
+  const scaled = typeof pattern === 'number'
+    ? scaleHaptic(intensity, pattern)
+    : pattern.map(ms => scaleHaptic(intensity, ms));
+  navigator.vibrate(scaled);
+}
 
         // --- Audio Engine ---
         function initAudio() {
@@ -768,6 +796,90 @@
                 }
             }
             if (audioContext.state === 'suspended') audioContext.resume();
+        }
+
+        let virtualNow = 0;
+        let lastWall = 0;
+        let synced = false;
+        let smoothedLatency = 0;
+        // Exact audible position of the audio clock at the speaker, used to
+        // drive every visual and haptic. The *target* is the speaker anchor
+        // from getOutputTimestamp when available (contextTime + the elapsed
+        // wall time since performanceTime is smooth and latency-exact even on
+        // mobile); otherwise it falls back to currentTime - latency. The
+        // virtual clock advances on the wall clock (performance.now(), full
+        // resolution at the display rate) and is pulled onto that target, so
+        // the swing stays smooth even where the audio clock only updates in
+        // coarse, irregular steps (WebKit/iOS) and starts exactly with the
+        // first click. It may lead the target by at most 0.3s (a stalled audio
+        // clock can't run the visuals away), never jumps backwards, and snaps
+        // forward only when the audio grid runs more than a quarter-second
+        // ahead (start / resume).
+        function getOutputTimestampSafe() {
+            if (!audioContext || typeof audioContext.getOutputTimestamp !== 'function') return null;
+            try {
+                const ts = audioContext.getOutputTimestamp();
+                if (!ts) return null;
+                const ct = ts.contextTime, pt = ts.performanceTime;
+                if (typeof ct !== 'number' || typeof pt !== 'number') return null;
+                if (!(ct > 0) || !(pt > 0)) return null;
+                const wall = performance.now();
+                if (Math.abs(wall - pt) > 1000) return null;
+                if (ct > audioContext.currentTime + 0.01) return null;
+                return { ct: ct, pt: pt };
+            } catch (e) { return null; }
+        }
+        function getAudibleTime() {
+            if (!audioContext) return 0;
+            const wall = performance.now();
+            const anchor = getOutputTimestampSafe();
+            let target;
+            if (anchor) {
+                target = anchor.ct + (wall - anchor.pt) / 1000;
+            } else {
+                let latency = smoothedLatency;
+                if (typeof audioContext.getOutputTimestamp === 'function') {
+                    try {
+                        const ts = audioContext.getOutputTimestamp();
+                        if (ts && typeof ts.contextTime === 'number' && ts.contextTime > 0) {
+                            const measured = audioContext.currentTime - ts.contextTime;
+                            const min = (audioContext.baseLatency || 0) + (typeof audioContext.outputLatency === 'number' ? audioContext.outputLatency : 0.04);
+                            if (measured > 0 && measured < 1 && measured >= min - 0.005) {
+                                smoothedLatency = smoothedLatency > 0 ? smoothedLatency * 0.9 + measured * 0.1 : measured;
+                                latency = smoothedLatency;
+                            }
+                        }
+                    } catch (e) {}
+                }
+                if (latency <= 0) {
+                    latency = (audioContext.baseLatency || 0) + (typeof audioContext.outputLatency === 'number' ? audioContext.outputLatency : 0.04);
+                }
+                target = audioContext.currentTime - latency;
+            }
+
+            if (!synced) {
+                synced = true;
+                virtualNow = target;
+                lastWall = wall;
+                return virtualNow;
+            }
+
+            let dt = (wall - lastWall) / 1000;
+            lastWall = wall;
+            if (!(dt > 0)) dt = 0;
+            if (dt > 0.1) dt = 0.1; // rAF stall / tab-sleep guard
+
+            virtualNow += dt;
+
+            const err = target - virtualNow;
+            if (virtualNow - target > 0.3) {
+                virtualNow = target + 0.3; // genuine audio stall: cap the lead
+            } else if (err > 0.25) {
+                virtualNow = target; // audio grid well ahead (start/resume): snap forward
+            } else if (err !== 0) {
+                virtualNow += err * 0.15; // phase-lock back onto the audio grid
+            }
+            return virtualNow;
         }
 
         function playClick(time, isAccent, beatNumber) {
@@ -904,21 +1016,30 @@
             ctx.lineTo(cx, cy - outerRadius); ctx.closePath(); ctx.fillStyle = color; ctx.fill();
         }
 
-        function animateCanvas() {
-            if (!canvasActive) return;
+function animateCanvas() {
+  if (!canvasActive) return;
 
-            const w = canvas.width / dpr;
-            const h = canvas.height / dpr;
-            const cx = w / 2;
-            const cy = h / 2;
-            const baseColor = getCssVar('--metal-base');
-            const signalColor = getCssVar('--signal-color');
+  const w = canvas.width / dpr;
+  const h = canvas.height / dpr;
+  const cx = w / 2;
+  const cy = h / 2;
+  const baseColor = getCssVar('--metal-base');
+  const signalColor = getCssVar('--signal-color');
+
+  // Expand 3-digit #rgb to #rrggbb before appending an alpha hex digit,
+  // otherwise addColorStop / canvas strokeStyle would receive '#0f000' etc.
+  function expandHex(hex) {
+    return hex.startsWith('#') && hex.length === 4
+      ? '#' + hex[1]+hex[1] + hex[2]+hex[2] + hex[3]+hex[3]
+      : hex;
+  }
+  function hexAlpha(hex, a) { return expandHex(hex) + a; }
 
             ctx.clearRect(0, 0, w, h);
 
             let continuousBeat = 0;
             if (state.isPlaying) {
-                const now = audioContext.currentTime;
+                const now = Math.max(getAudibleTime(), startTime);
                 const elapsed = now - startTime;
                 const beatDuration = 60.0 / state.bpm;
                 continuousBeat = elapsed / beatDuration;
@@ -940,7 +1061,7 @@
                         let offset = Math.sin(x * 0.02 + continuousBeat * 2 + i * 0.2) * amp;
                         ctx.lineTo(x, y + offset);
                     }
-                    ctx.strokeStyle = isAccentBeat ? signalColor + '80' : baseColor + '60';
+                    ctx.strokeStyle = isAccentBeat ? hexAlpha(signalColor, '80') : hexAlpha(baseColor, '60');
                     ctx.lineWidth = 2; ctx.stroke();
                 }
             } else if (state.canvasStyle === 'Pulse') {
@@ -985,8 +1106,8 @@
                         ctx.lineTo(x, y);
                     }
                     ctx.lineTo(w, h); ctx.closePath();
-                    ctx.fillStyle = isAccentBeat ? signalColor + '40' : baseColor + '30'; ctx.fill();
-                    ctx.strokeStyle = isAccentBeat ? signalColor : baseColor + 'aa'; ctx.lineWidth = 2; ctx.stroke();
+                    ctx.fillStyle = isAccentBeat ? hexAlpha(signalColor, '40') : hexAlpha(baseColor, '30'); ctx.fill();
+                    ctx.strokeStyle = isAccentBeat ? signalColor : hexAlpha(baseColor, 'aa'); ctx.lineWidth = 2; ctx.stroke();
                 }
             } else if (state.canvasStyle === 'March') {
                 const x = cx; const phase = continuousBeat * Math.PI * 2;
@@ -1022,11 +1143,11 @@
                 ctx.fillStyle = isAccentBeat ? signalColor : baseColor;
                 ctx.save(); ctx.translate(cx, ballY); ctx.scale(stretch, squash);
                 ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-                ctx.strokeStyle = baseColor + '50'; ctx.lineWidth = 2;
+                ctx.strokeStyle = hexAlpha(baseColor, '50'); ctx.lineWidth = 2;
                 ctx.beginPath(); ctx.moveTo(0, groundY + 30); ctx.lineTo(w, groundY + 30); ctx.stroke();
             } else if (state.canvasStyle === 'Candle') {
                 const candleX = cx; const candleY = h - 60;
-                ctx.fillStyle = baseColor + '80'; ctx.fillRect(candleX - 10, candleY, 20, 60);
+                ctx.fillStyle = hexAlpha(baseColor, '80'); ctx.fillRect(candleX - 10, candleY, 20, 60);
                 ctx.strokeStyle = '#333'; ctx.lineWidth = 2;
                 ctx.beginPath(); ctx.moveTo(candleX, candleY); ctx.lineTo(candleX, candleY - 10); ctx.stroke();
                 const flameHeight = 40 + accentPulse * 30;
@@ -1034,7 +1155,7 @@
                 ctx.save(); ctx.translate(candleX + flickerX, candleY - 10);
                 ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(15, 15, -15, 15, 0, -flameHeight); ctx.closePath();
                 const gradient = ctx.createRadialGradient(0, -flameHeight/2, 5, 0, -flameHeight/2, flameHeight);
-                gradient.addColorStop(0, '#ffffff'); gradient.addColorStop(0.4, signalColor); gradient.addColorStop(1, baseColor + '00');
+                gradient.addColorStop(0, '#ffffff'); gradient.addColorStop(0.4, signalColor); gradient.addColorStop(1, hexAlpha(baseColor, '00'));
                 ctx.fillStyle = gradient; ctx.shadowBlur = 20; ctx.shadowColor = signalColor; ctx.fill(); ctx.restore();
                 if (Math.random() < 0.4) particles.push({ x: candleX + flickerX, y: candleY - 10 - flameHeight, vx: (Math.random()-0.5)*0.2, vy: -0.5 - Math.random()*0.5, r: 2, life: 1, style: 'smoke' });
                 particles.forEach(p => {
@@ -1243,7 +1364,8 @@
                 const div = document.createElement('div');
                 div.className = `vis-led l-style-${state.ledStyle}`;
                 let barsHTML = ''; let barCount = state.ledStyle === 'matrix' ? 16 : state.beatsPerMeasure; 
-                for(let i=0; i<barCount; i++) barsHTML += `<div class="led-bar" data-beat="${i}"></div>`;
+                const accentBars = state.accent ? (state.ledStyle === 'matrix' ? barCount / state.beatsPerMeasure : 1) : 0;
+                for(let i=0; i<barCount; i++) barsHTML += `<div class="led-bar${i < accentBars ? ' accent' : ''}" data-beat="${i}"></div>`;
                 div.innerHTML = `<div class="led-orb" id="ledOrb"></div><div class="led-bars" id="ledBarsContainer">${barsHTML}</div>`;
                 visualizerStage.appendChild(div);
             }
@@ -1276,10 +1398,10 @@
             const isAccent = beatNumber === 0 && state.accent;
             playClick(time, isAccent, beatNumber);
             
-            const delay = (time - audioContext.currentTime) * 1000;
-            setTimeout(() => {
-                if (isAccent) vibrate(30); else vibrate(15); 
-            }, delay);
+const delay = Math.max(0, (time - getAudibleTime()) * 1000);
+setTimeout(() => {
+  vibrate(isAccent ? 80 : 50);
+}, delay);
         }
 
         function scheduler() {
@@ -1293,7 +1415,8 @@
         // --- Animation Loop (DOM & Sync) ---
         function animateDOMVisuals() {
             if (state.isPlaying) {
-                const now = audioContext.currentTime;
+                const audible = getAudibleTime();
+                const now = Math.max(audible, startTime);
                 const elapsed = now - startTime;
                 const beatDuration = 60.0 / state.bpm;
                 const continuousBeat = (elapsed / beatDuration);
@@ -1301,6 +1424,14 @@
                 const exactBeatIndex = Math.floor(continuousBeat) % state.beatsPerMeasure;
                 const beatPhase = continuousBeat - Math.floor(continuousBeat);
                 const isAccentBeat = exactBeatIndex === 0 && state.accent;
+
+                // Beat *crossing* on the raw, unclamped clock. Fires exactly
+                // once per beat and never before the first click is audible at
+                // the speaker (the clamped elapsed would otherwise flash beat 0
+                // immediately on Play).
+                const rawBeat = (audible - startTime) / beatDuration;
+                const newBeat = audible >= startTime && Math.floor(rawBeat) !== lastTickBeat;
+                lastTickBeat = Math.floor(rawBeat);
 
                 if (state.visualizer === 'pendulum' && state.motion) {
                     const pendulumRod = document.getElementById('pendulumRod');
@@ -1322,7 +1453,7 @@
                     const ledOrb = document.getElementById('ledOrb');
                     const bars = document.querySelectorAll('.led-bar');
                     if (ledOrb && bars.length > 0) {
-                        if (beatPhase < 0.1) ledOrb.classList.add('tick');
+                        if (newBeat) ledOrb.classList.add('tick');
                         else ledOrb.classList.remove('tick');
                         
                         if (state.ledStyle === 'matrix') {
@@ -1340,18 +1471,21 @@
                     }
                 }
 
-                if (beatPhase < 0.05) {
+                if (newBeat) {
                     bpmValue.classList.add('tick');
+                    const accentBeat = state.accent && exactBeatIndex === 0;
+                    bpmValue.classList.toggle('accent-beat', accentBeat);
                     if (state.ambientMode === 'pulse') {
                         ambientBg.classList.add('active');
                         metronomeHousing.classList.add('beat-flash'); 
+                        metronomeHousing.classList.toggle('accent-beat', accentBeat);
                     }
-                } else {
+                } else if (beatPhase > 0.1) {
                     bpmValue.classList.remove('tick');
-                    if (beatPhase > 0.1) {
-                        ambientBg.classList.remove('active');
-                        metronomeHousing.classList.remove('beat-flash');
-                    }
+                    bpmValue.classList.remove('accent-beat');
+                    ambientBg.classList.remove('active');
+                    metronomeHousing.classList.remove('beat-flash');
+                    metronomeHousing.classList.remove('accent-beat');
                 }
             }
             domAnimationID = requestAnimationFrame(animateDOMVisuals);
@@ -1367,6 +1501,9 @@
         function play() {
             state.isPlaying = true;
             state.currentBeat = 0;
+            lastTickBeat = -1;
+            synced = false;
+            virtualNow = 0;
             nextNoteTime = audioContext.currentTime + 0.1; 
             startTime = nextNoteTime; 
             playIcon.className = 'pause-icon';
@@ -1379,14 +1516,17 @@
 
         function stop() {
             state.isPlaying = false;
+            lastTickBeat = -1;
             playIcon.className = 'play-icon';
             playBtn.classList.remove('playing');
             appShell.classList.remove('playing');
             clearTimeout(timerID);
             cancelAnimationFrame(domAnimationID);
             bpmValue.classList.remove('tick');
+            bpmValue.classList.remove('accent-beat');
             ambientBg.classList.remove('active');
             metronomeHousing.classList.remove('beat-flash');
+            metronomeHousing.classList.remove('accent-beat');
             
             if (state.visualizer === 'pendulum') {
                 const pendulumRod = document.getElementById('pendulumRod');

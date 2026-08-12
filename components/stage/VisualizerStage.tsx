@@ -21,7 +21,9 @@ export default function VisualizerStage({ ui }: Props) {
           style={ui.chronoStyle}
         />
       )}
-      {ui.visualizer === "led" && <LedVisualizer beats={ui.beatsPerMeasure} style={ui.ledStyle} />}
+      {ui.visualizer === "led" && (
+        <LedVisualizer beats={ui.beatsPerMeasure} style={ui.ledStyle} accent={ui.accent} />
+      )}
     </div>
   );
 }

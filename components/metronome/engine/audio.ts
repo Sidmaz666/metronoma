@@ -3,6 +3,14 @@ import type { MetronomeState } from "./types";
 type AudioContextCtor = new () => AudioContext;
 
 /**
+ * Browsers without an `outputLatency` attribute (Safari/iOS, older engines)
+ * cannot report the device output buffer. Without an estimate, the currentTime
+ * fallback below would lead the audio that actually reaches the speaker, so use
+ * a conservative output-buffer figure on those platforms.
+ */
+const UNADVERTISED_OUTPUT_LATENCY = 0.04;
+
+/**
  * Web Audio wrapper — lookahead scheduler friendly.
  * Created lazily inside a user gesture (button click) to satisfy autoplay policies.
  * Mirrors the reference: 8 sound presets incl. drum / bell / tabla / voice count,
@@ -11,6 +19,10 @@ type AudioContextCtor = new () => AudioContext;
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private noiseBuffer: AudioBuffer | null = null;
+  private smoothedLatency = 0;
+  private virtualNow = 0;
+  private lastWall = 0;
+  private synced = false;
 
   init(): void {
     if (typeof window === "undefined") return;
@@ -34,6 +46,189 @@ export class AudioEngine {
 
   get currentTime(): number {
     return this.ctx ? this.ctx.currentTime : 0;
+  }
+
+  /**
+   * Fallback round-trip latency estimate between the Web Audio clock and what
+   * actually reaches the speaker (baseLatency + outputLatency). Only used when
+   * the browser can't report an exact output timestamp.
+   */
+  get latencyEstimate(): number {
+    if (!this.ctx) return 0;
+    const c = this.ctx as AudioContext & { baseLatency?: number; outputLatency?: number };
+    const base = typeof c.baseLatency === "number" ? c.baseLatency : 0;
+    const out = typeof c.outputLatency === "number" ? c.outputLatency : 0;
+    // Safari/iOS don't expose outputLatency at all; without the estimate below
+    // the fallback audible clock would lead the audio at the speaker.
+    return base + out + (typeof c.outputLatency === "number" ? 0 : UNADVERTISED_OUTPUT_LATENCY);
+  }
+
+  /**
+   * Speaker-anchored position on the audio grid, from `getOutputTimestamp`.
+   * `contextTime` is the sample currently being rendered at the speaker, and
+   * `performanceTime` is its `performance.now()` timestamp, so
+   * `contextTime + (now - performanceTime) / 1000` is the smooth, accurate
+   * audible position — immune to coarse/stepped `currentTime` updates and to
+   * output-latency estimation errors (the two things that push mobile devices
+   * off the beat). Returns null when the browser can't give a trustworthy pair.
+   */
+  private speakerAnchor(wall: number): number | null {
+    if (!this.ctx) return null;
+    const c = this.ctx as AudioContext & {
+      getOutputTimestamp?: () => { contextTime?: number; performanceTime?: number };
+    };
+    if (typeof c.getOutputTimestamp !== "function") return null;
+    try {
+      const ts = c.getOutputTimestamp();
+      if (!ts) return null;
+      const ct = ts.contextTime;
+      const pt = ts.performanceTime;
+      if (typeof ct !== "number" || typeof pt !== "number") return null;
+      if (!(ct > 0) || !(pt > 0)) return null;
+      if (Math.abs(wall - pt) > 1000) return null;
+      if (ct > this.ctx.currentTime + 0.01) return null;
+      return ct + (wall - pt) / 1000;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * The position on the audio timeline that is currently audible at the
+   * speaker, used to drive every visual and haptic. The *target* is the
+   * speaker anchor from `getOutputTimestamp` when available (smooth and
+   * latency-exact even on mobile); otherwise it falls back to
+   * `currentTime - latency`. The virtual clock advances on the wall clock
+   * (`performance.now()`, full display rate) and is pulled onto that target,
+   * so the pendulum and stage keep moving smoothly even where the browser's
+   * audio clock only updates in coarse, irregular steps. The lock is bounded:
+   * the virtual clock may lead the target by at most `0.3s` (a genuinely
+   * stalled audio clock can't run the visuals away), never jumps backwards,
+   * and snaps forward only when the audio grid has run well ahead (start /
+   * resume). `resetClock()` restarts the phase lock at the start of each play.
+   */
+  get audibleTime(): number {
+    if (!this.ctx) return 0;
+    const wall = performance.now();
+    const anchor = this.speakerAnchor(wall);
+    const target =
+      anchor !== null ? anchor : this.ctx.currentTime - this.calibrateLatency();
+
+    if (!this.synced) {
+      this.synced = true;
+      this.virtualNow = target;
+      this.lastWall = wall;
+      return this.virtualNow;
+    }
+
+    let dt = (wall - this.lastWall) / 1000;
+    this.lastWall = wall;
+    if (!(dt > 0)) dt = 0;
+    // rAF stall / tab-sleep guard: don't let a huge wall gap rocket the clock;
+    // the large-error re-sync below will catch up on the audio grid instead.
+    if (dt > 0.1) dt = 0.1;
+
+    this.virtualNow += dt;
+
+    const err = target - this.virtualNow;
+    if (this.virtualNow - target > 0.3) {
+      // Genuine audio stall: cap the lead instead of freezing the swing.
+      this.virtualNow = target + 0.3;
+    } else if (err > 0.25) {
+      // Audio grid has run well ahead (start / resume): snap forward.
+      this.virtualNow = target;
+    } else if (err !== 0) {
+      // Phase-lock back onto the audio grid; fast enough to re-align between
+      // coarse clock steps, gentle enough to ignore per-step measurement noise.
+      this.virtualNow += err * 0.15;
+    }
+    return this.virtualNow;
+  }
+
+  /**
+   * Total latency between the render head (`currentTime`) and the speaker.
+   * `contextTime` (when the engine exposes it) reports the speaker position
+   * exactly, so `currentTime - contextTime` is the true total latency; it is
+   * followed with a slow EMA so short glitches can't wiggle the visible clock.
+   * On engines without a working output timestamp, falls back to
+   * `latencyEstimate` (baseLatency + outputLatency + mobile estimate).
+   */
+  private calibrateLatency(): number {
+    if (!this.ctx) return 0;
+    const c = this.ctx as AudioContext & {
+      baseLatency?: number;
+      outputLatency?: number;
+      getOutputTimestamp?: () => { contextTime?: number; performanceTime?: number };
+    };
+    const base = typeof c.baseLatency === "number" ? c.baseLatency : 0;
+    const out = typeof c.outputLatency === "number" ? c.outputLatency : 0;
+    // Anything below base + (output or the mobile estimate) can't be a real
+    // round-trip latency; unreliable timestamps (Safari/iOS) tend to report
+    // near-zero values, so reject them rather than locking a wrong offset in.
+    const min = base + (typeof c.outputLatency === "number" ? out : UNADVERTISED_OUTPUT_LATENCY);
+    if (typeof c.getOutputTimestamp === "function") {
+      try {
+        const ts = c.getOutputTimestamp();
+        if (ts && typeof ts.contextTime === "number" && ts.contextTime > 0) {
+          const measured = this.ctx.currentTime - ts.contextTime;
+          if (measured > 0 && measured < 1 && measured >= min - 0.005) {
+            this.smoothedLatency =
+              this.smoothedLatency > 0 ? this.smoothedLatency * 0.9 + measured * 0.1 : measured;
+            return this.smoothedLatency;
+          }
+        }
+      } catch {
+        // fall through to the estimate below
+      }
+    }
+    return this.smoothedLatency > 0 ? this.smoothedLatency : this.latencyEstimate;
+  }
+
+  /**
+   * Restart the phase lock so a fresh play() session adopts the audio position
+   * cleanly. The calibrated latency is intentionally kept so restarts are
+   * immediately in sync.
+   */
+  resetClock(): void {
+    this.synced = false;
+    this.virtualNow = 0;
+    this.lastWall = 0;
+  }
+
+  /**
+   * Diagnostic snapshot of the whole audible-clock pipeline, used by the
+   * hidden `?dbg=1` overlay to debug A/V sync on real devices.
+   */
+  debugSnapshot(): {
+    currentTime: number;
+    contextTime: number;
+    latency: number;
+    audible: number;
+    phaseErrMs: number;
+  } {
+    let contextTime = 0;
+    const c = this.ctx as AudioContext & {
+      getOutputTimestamp?: () => { contextTime?: number; performanceTime?: number };
+    };
+    if (c && typeof c.getOutputTimestamp === "function") {
+      try {
+        const ts = c.getOutputTimestamp();
+        if (ts && typeof ts.contextTime === "number" && ts.contextTime > 0) {
+          contextTime = ts.contextTime;
+        }
+      } catch {
+        // ignore, just report 0
+      }
+    }
+    const raw = this.ctx ? this.ctx.currentTime : 0;
+    const latency = this.calibrateLatency();
+    return {
+      currentTime: raw,
+      contextTime,
+      latency,
+      audible: this.audibleTime,
+      phaseErrMs: Math.round((raw - latency - this.virtualNow) * 1000),
+    };
   }
 
   playClick(state: MetronomeState, time: number, isAccent: boolean, beatNumber: number): void {

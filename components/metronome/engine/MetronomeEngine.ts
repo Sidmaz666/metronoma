@@ -1,7 +1,7 @@
 import { AudioEngine } from "./audio";
 import { CanvasEngine } from "./canvas/CanvasEngine";
 import { vibrate } from "./haptics";
-import { DEFAULT_STATE, type MetronomeState, type VisualizerType } from "./types";
+import { DEFAULT_STATE, THEMES, type MetronomeState, type VisualizerType } from "./types";
 
 type Listener = () => void;
 
@@ -50,9 +50,11 @@ export class MetronomeEngine {
   private nextNoteTime = 0;
   private timerID: ReturnType<typeof setTimeout> | null = null;
   private domAnimationID: number | null = null;
+  private lastTickBeat = -1;
   private startTime = 0;
   private tapTimes: number[] = [];
   private attached = false;
+  private concreteTheme = "walnut";
 
   private snapshot: MetronomeState = { ...DEFAULT_STATE };
   private listeners = new Set<Listener>();
@@ -60,7 +62,7 @@ export class MetronomeEngine {
   constructor() {
     this.canvas = new CanvasEngine({
       getState: () => this.state,
-      getAudioTime: () => this.audio.currentTime,
+      getAudibleTime: () => this.audio.audibleTime,
       getStartTime: () => this.startTime,
     });
   }
@@ -77,6 +79,7 @@ export class MetronomeEngine {
   getSnapshot = (): MetronomeState => this.snapshot;
 
   private commit(): void {
+    this.state.activeTheme = this.getActiveTheme();
     this.snapshot = { ...this.state };
     this.listeners.forEach((l) => l());
   }
@@ -107,6 +110,7 @@ export class MetronomeEngine {
     if (this.attached || typeof window === "undefined") return;
     this.attached = true;
     this.loadSettings();
+    this.concreteTheme = this.resolveTheme();
     this.commit();
     const canvas = this.el<HTMLCanvasElement>("visCanvas");
     const stage = this.el("visualizerStage");
@@ -149,10 +153,9 @@ export class MetronomeEngine {
     const isAccent = beatNumber === 0 && this.state.accent;
     this.audio.playClick(this.state, time, isAccent, beatNumber);
 
-    const delay = (time - this.audio.currentTime) * 1000;
+    const delay = Math.max(0, (time - this.audio.audibleTime) * 1000);
     setTimeout(() => {
-      if (isAccent) this.vibrate(30);
-      else this.vibrate(15);
+      this.vibrate(isAccent ? 80 : 50);
     }, delay);
   }
 
@@ -168,13 +171,23 @@ export class MetronomeEngine {
 
   private animateDOMVisuals = (): void => {
     if (this.state.isPlaying) {
-      const now = this.audio.currentTime;
+      const audible = this.audio.audibleTime;
+      const now = Math.max(audible, this.startTime);
       const elapsed = now - this.startTime;
       const beatDuration = 60.0 / this.state.bpm;
       const continuousBeat = elapsed / beatDuration;
 
       const exactBeatIndex = Math.floor(continuousBeat) % this.state.beatsPerMeasure;
       const beatPhase = continuousBeat - Math.floor(continuousBeat);
+
+      // Beat *crossing* on the raw, unclamped clock. Fires exactly once per
+      // beat (a narrow phase-window check can skip the whole window when the
+      // rAF sample grid lands past it — a "missing" pulse at high BPM), and
+      // never before the first click is audible at the speaker (the clamped
+      // elapsed would otherwise flash beat 0 immediately on Play).
+      const rawBeat = (audible - this.startTime) / beatDuration;
+      const newBeat = audible >= this.startTime && Math.floor(rawBeat) !== this.lastTickBeat;
+      this.lastTickBeat = Math.floor(rawBeat);
 
       if (this.state.visualizer === "pendulum" && this.state.motion) {
         const rod = this.el("pendulumRod");
@@ -193,7 +206,7 @@ export class MetronomeEngine {
         const ledOrb = this.el("ledOrb");
         const bars = document.querySelectorAll(".led-bar");
         if (ledOrb && bars.length > 0) {
-          if (beatPhase < 0.1) ledOrb.classList.add("tick");
+          if (newBeat) ledOrb.classList.add("tick");
           else ledOrb.classList.remove("tick");
 
           if (this.state.ledStyle === "matrix") {
@@ -211,24 +224,54 @@ export class MetronomeEngine {
         }
       }
 
-      if (beatPhase < 0.05) {
+      if (newBeat) {
         this.el("bpmValue")?.classList.add("tick");
+        const accentBeat = this.state.accent && exactBeatIndex === 0;
+        this.el("bpmValue")?.classList.toggle("accent-beat", accentBeat);
         if (this.state.ambientMode === "pulse") {
           this.el("ambientBg")?.classList.add("active");
           this.el("metronomeHousing")?.classList.add("beat-flash");
+          this.el("metronomeHousing")?.classList.toggle("accent-beat", accentBeat);
         }
-      } else {
+      } else if (beatPhase > 0.1) {
         this.el("bpmValue")?.classList.remove("tick");
-        if (beatPhase > 0.1) {
-          this.el("ambientBg")?.classList.remove("active");
-          this.el("metronomeHousing")?.classList.remove("beat-flash");
-        }
+        this.el("bpmValue")?.classList.remove("accent-beat");
+        this.el("ambientBg")?.classList.remove("active");
+        this.el("metronomeHousing")?.classList.remove("beat-flash");
+        this.el("metronomeHousing")?.classList.remove("accent-beat");
       }
     }
     this.domAnimationID = requestAnimationFrame(this.animateDOMVisuals);
   };
 
   // --- Playback ---
+
+  /**
+   * Diagnostic snapshot for the hidden `?dbg=1` overlay (A/V sync tuning).
+   */
+  debugClock(): {
+    bpm: number;
+    isPlaying: boolean;
+    startTime: number;
+    elapsed: number;
+    currentTime: number;
+    contextTime: number;
+    latency: number;
+    audible: number;
+    phaseErrMs: number;
+  } {
+    const snap = this.audio.debugSnapshot();
+    const elapsed = this.state.isPlaying
+      ? Math.max(snap.audible, this.startTime) - this.startTime
+      : 0;
+    return {
+      ...snap,
+      bpm: this.state.bpm,
+      isPlaying: this.state.isPlaying,
+      startTime: this.startTime,
+      elapsed: Math.round(elapsed * 1000),
+    };
+  }
 
   togglePlay(): void {
     this.initAudio();
@@ -238,6 +281,8 @@ export class MetronomeEngine {
   }
 
   play(): void {
+    this.audio.resetClock();
+    this.lastTickBeat = -1;
     this.setState({ isPlaying: true });
     this.currentBeat = 0;
     this.nextNoteTime = this.audio.currentTime + 0.1;
@@ -248,6 +293,7 @@ export class MetronomeEngine {
   }
 
   stop(): void {
+    this.lastTickBeat = -1;
     this.setState({ isPlaying: false });
     if (this.timerID !== null) {
       clearTimeout(this.timerID);
@@ -258,8 +304,10 @@ export class MetronomeEngine {
       this.domAnimationID = null;
     }
     this.el("bpmValue")?.classList.remove("tick");
+    this.el("bpmValue")?.classList.remove("accent-beat");
     this.el("ambientBg")?.classList.remove("active");
     this.el("metronomeHousing")?.classList.remove("beat-flash");
+    this.el("metronomeHousing")?.classList.remove("accent-beat");
 
     if (this.state.visualizer === "pendulum") {
       const rod = this.el("pendulumRod");
@@ -365,8 +413,26 @@ export class MetronomeEngine {
 
   selectTheme(theme: string): void {
     this.vibrate(10);
-    this.setState({ theme });
+    this.state.theme = theme;
+    this.concreteTheme = this.resolveTheme();
+    this.commit();
+    this.saveSettings();
     this.applyAmbientColor();
+  }
+
+  /**
+   * A "random" theme selection resolves to a concrete theme kept stable for the
+   * session (until Random is picked again). Every other value passes through.
+   */
+  getActiveTheme(): string {
+    return this.concreteTheme;
+  }
+
+  private resolveTheme(): string {
+    const chosen = this.state.theme;
+    if (chosen !== "random") return chosen;
+    const candidates = THEMES.filter((t) => t !== this.concreteTheme);
+    return candidates[Math.floor(Math.random() * candidates.length)] ?? this.concreteTheme;
   }
 
   private applyAmbientColor(): void {
@@ -420,9 +486,10 @@ export class MetronomeEngine {
       sound: this.state.sound,
       accentVolume: this.state.accentVolume,
       regularVolume: this.state.regularVolume,
-      accent: this.state.accent,
-      motion: this.state.motion,
-      haptics: this.state.haptics,
+  accent: this.state.accent,
+  motion: this.state.motion,
+  haptics: this.state.haptics,
+  hapticIntensity: this.state.hapticIntensity,
       swingAngle: this.state.swingAngle,
       visualizer: this.state.visualizer,
       pendulumStyle: this.state.pendulumStyle,
@@ -445,6 +512,9 @@ export class MetronomeEngine {
       const saved = JSON.parse(savedStr);
       Object.assign(this.state, saved);
 
+      const validThemes = ["random", ...THEMES];
+      if (!validThemes.includes(this.state.theme)) this.state.theme = "random";
+
       const validVisualizers = ["pendulum", "chrono", "led", "canvas"];
       if (!validVisualizers.includes(this.state.visualizer)) this.state.visualizer = "pendulum";
 
@@ -461,8 +531,10 @@ export class MetronomeEngine {
       if (isNaN(this.state.beatsPerMeasure) || this.state.beatsPerMeasure < 1) this.state.beatsPerMeasure = 4;
       if (isNaN(this.state.swingAngle)) this.state.swingAngle = 35;
       if (isNaN(this.state.glowOpacity)) this.state.glowOpacity = 0.5;
-      if (isNaN(this.state.accentVolume)) this.state.accentVolume = 0.8;
-      if (isNaN(this.state.regularVolume)) this.state.regularVolume = 0.5;
+  if (isNaN(this.state.accentVolume)) this.state.accentVolume = 0.8;
+  if (isNaN(this.state.regularVolume)) this.state.regularVolume = 0.5;
+  if (typeof this.state.hapticIntensity !== "number" || this.state.hapticIntensity < 0 || this.state.hapticIntensity > 1) this.state.hapticIntensity = 1;
+  if (typeof this.state.hapticIntensity !== "number" || this.state.hapticIntensity < 0 || this.state.hapticIntensity > 1) this.state.hapticIntensity = 1;
     } catch (e) {
       console.error("Failed to parse settings, resetting.", e);
       safeStorage.removeItem(STORAGE_KEY);

@@ -88,6 +88,7 @@ interface Props {
 export default function SettingsPanel({ ui, engine, onCloseSettings }: Props) {
   const accentVol = Math.round(ui.accentVolume * 100);
   const regularVol = Math.round(ui.regularVolume * 100);
+  const hapticIntensity = Math.round(ui.hapticIntensity * 100);
 
   return (
     <div className="settings-panel">
@@ -216,10 +217,24 @@ export default function SettingsPanel({ ui, engine, onCloseSettings }: Props) {
             value={regularVol}
             onChange={(v) => engine.setState({ regularVolume: v / 100 })}
           />
-          <div className="setting-row" style={{ marginTop: 16 }}>
-            <span>Haptic Feedback (Vibration)</span>
-            <Toggle on={ui.haptics} id="toggleHaptics" onClick={() => engine.toggleHaptics()} />
-          </div>
+      <div className="setting-row" style={{ marginTop: 16 }}>
+        <span>Haptic Feedback (Vibration)</span>
+        <Toggle on={ui.haptics} id="toggleHaptics" onClick={() => engine.toggleHaptics()} />
+      </div>
+      <SettingsSlider
+        id="hapticIntensitySlider"
+        label="Vibration Strength"
+        valueLabel={`${hapticIntensity}%`}
+        labelId="hapticIntensityLabel"
+        min={0}
+        max={100}
+        value={hapticIntensity}
+        onChange={(v) => {
+          engine.setState({ hapticIntensity: v / 100 });
+          engine.vibrate(30);
+        }}
+        style={{ marginTop: 12 }}
+      />
         </div>
 
         <div className="setting-group">

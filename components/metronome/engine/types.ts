@@ -16,6 +16,7 @@ export interface MetronomeState {
   accent: boolean;
   motion: boolean;
   haptics: boolean;
+  hapticIntensity: number;
   swingAngle: number;
   visualizer: VisualizerType;
   pendulumStyle: PendulumStyle;
@@ -27,6 +28,7 @@ export interface MetronomeState {
   ambientColor: string;
   theme: string;
   moreActive: boolean;
+  activeTheme: string;
 }
 
 export const DEFAULT_STATE: MetronomeState = {
@@ -40,6 +42,7 @@ export const DEFAULT_STATE: MetronomeState = {
   accent: true,
   motion: true,
   haptics: true,
+  hapticIntensity: 1,
   swingAngle: 35,
   visualizer: "pendulum",
   pendulumStyle: "classic",
@@ -49,8 +52,9 @@ export const DEFAULT_STATE: MetronomeState = {
   ambientMode: "pulse",
   glowOpacity: 0.5,
   ambientColor: "#cd7f32",
-  theme: "walnut",
+  theme: "random",
   moreActive: false,
+  activeTheme: "walnut",
 };
 
 export type TimeSignature = { beats: number; text: string };

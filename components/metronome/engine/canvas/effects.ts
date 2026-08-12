@@ -1,5 +1,16 @@
 import type { CanvasFrame, Particle } from "./types";
 
+function expandHex(hex: string): string {
+  return hex.startsWith("#") && hex.length === 4
+    ? `#${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}`
+    : hex;
+}
+
+// Append a 2-digit hex alpha (00-ff) to a 3- or 6-digit #rgb/#rrggbb string.
+function hexWithAlpha(hex: string, alpha: string): string {
+  return expandHex(hex) + alpha;
+}
+
 export const MATH_STYLES = [
   "Sine",
   "Pulse",
@@ -56,7 +67,7 @@ function renderSine(ctx: CanvasRenderingContext2D, frame: CanvasFrame): void {
       const offset = Math.sin(x * 0.02 + continuousBeat * 2 + i * 0.2) * amp;
       ctx.lineTo(x, y + offset);
     }
-    ctx.strokeStyle = isAccentBeat ? signalColor + "80" : baseColor + "60";
+    ctx.strokeStyle = isAccentBeat ? hexWithAlpha(signalColor, "80") : hexWithAlpha(baseColor, "60");
     ctx.lineWidth = 2;
     ctx.stroke();
   }
@@ -123,9 +134,9 @@ function renderWaves(ctx: CanvasRenderingContext2D, frame: CanvasFrame): void {
     }
     ctx.lineTo(w, h);
     ctx.closePath();
-    ctx.fillStyle = isAccentBeat ? signalColor + "40" : baseColor + "30";
-    ctx.fill();
-    ctx.strokeStyle = isAccentBeat ? signalColor : baseColor + "aa";
+ctx.fillStyle = isAccentBeat ? hexWithAlpha(signalColor, "40") : hexWithAlpha(baseColor, "30");
+ctx.fill();
+ctx.strokeStyle = isAccentBeat ? signalColor : hexWithAlpha(baseColor, "aa");
     ctx.lineWidth = 2;
     ctx.stroke();
   }
@@ -211,7 +222,7 @@ function renderBounce(ctx: CanvasRenderingContext2D, frame: CanvasFrame): void {
   ctx.fill();
   ctx.restore();
 
-  ctx.strokeStyle = baseColor + "50";
+  ctx.strokeStyle = hexWithAlpha(baseColor, "50");
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(0, groundLineY);
@@ -223,7 +234,7 @@ export function renderCandle(ctx: CanvasRenderingContext2D, frame: CanvasFrame, 
   const { h, cx, continuousBeat, accentPulse, signalColor, baseColor } = frame;
   const candleX = cx;
   const candleY = h - 60;
-  ctx.fillStyle = baseColor + "80";
+  ctx.fillStyle = hexWithAlpha(baseColor, "80");
   ctx.fillRect(candleX - 10, candleY, 20, 60);
   ctx.strokeStyle = "#333";
   ctx.lineWidth = 2;
@@ -242,7 +253,7 @@ export function renderCandle(ctx: CanvasRenderingContext2D, frame: CanvasFrame, 
   const gradient = ctx.createRadialGradient(0, -flameHeight / 2, 5, 0, -flameHeight / 2, flameHeight);
   gradient.addColorStop(0, "#ffffff");
   gradient.addColorStop(0.4, signalColor);
-  gradient.addColorStop(1, baseColor + "00");
+  gradient.addColorStop(1, hexWithAlpha(baseColor, "00"));
   ctx.fillStyle = gradient;
   ctx.shadowBlur = 20;
   ctx.shadowColor = signalColor;

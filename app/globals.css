@@ -9,6 +9,9 @@
     /* next/font variable bridges (defined by app/layout.tsx) */
     --font-display: var(--font-playfair);
     --font-mono: var(--font-jetbrains);
+    /* Play/tap button glow is a steady accent-derived halo: fixed brightness,
+       per-theme hue, so every control reads clearly without being harsh. */
+    --btn-glow: color-mix(in srgb, var(--accent-btn-bg) 50%, transparent);
 }
 
 
@@ -200,7 +203,7 @@
         /* 14. Cyberpunk Future */
         body[data-theme="synth"] {
             --bg-room: #1a0a1f; --housing-base: #2a0e35; --housing-light: #4d1a59; --housing-dark: #1a0a1f; --housing-shadow: #0d0512;
-            --housing-texture: linear-gradient(180deg, transparent 0%, transparent 90%, var(--metal-base) 90%, var(--metal-base) 100%);
+            --housing-texture: linear-gradient(180deg, transparent 0%, transparent 88%, color-mix(in srgb, var(--metal-base) 35%, transparent) 96%, color-mix(in srgb, var(--metal-base) 60%, transparent) 100%);
             --metal-base: #ff00ff; --metal-light: #ff66ff; --metal-dark: #b300b3; --metal-shadow: #660066;
             --signal-color: #00ffff; --signal-glow: rgba(0, 255, 255, 0.8);
             --text-main: #ffffff; --text-dim: #ff66ff;
@@ -228,7 +231,8 @@
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
-        html, body { overscroll-behavior: none; touch-action: manipulation; width: 100vw; height: 100vh; }
+        html, body { overscroll-behavior: none; touch-action: manipulation; width: 100vw; height: 100dvh; }
+        @supports not (height: 100dvh) { html, body { height: 100vh; } }
         body { font-family: var(--font-mono); background-color: var(--bg-room); display: flex; justify-content: center; align-items: center; overflow: hidden; padding: 0; transition: background-color 0.5s ease; }
         @media (min-width: 600px) { body { padding: 20px; } }
         button, .toggle, .swatch, input[type="color"], .pop-btn { cursor: pointer; }
@@ -243,6 +247,8 @@
         @keyframes rgb-shift { 0% { background-position: 0% 50%; } 100% { background-position: 1000% 50%; } }
         .ambient-bg.mode-static { opacity: 1; background: radial-gradient(circle at 50% 50%, var(--ambient-color) 0%, transparent 70%); }
 
+        .sync-debug { position: fixed; left: 4px; top: 4px; z-index: 9999; background: rgba(0,0,0,0.85); color: #0f0; font-family: monospace; font-size: 11px; line-height: 1.5; padding: 4px 6px; border-radius: 4px; pointer-events: none; white-space: pre; }
+
         .app-shell { position: relative; width: 100vw; height: 100vh; height: 100dvh; z-index: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--housing-base); transition: box-shadow 0.05s ease-out; }
         @media (min-width: 600px) { .app-shell { width: 400px; height: 780px; max-height: 90vh; border-radius: 24px; border: 1px solid var(--housing-shadow); box-shadow: 0 40px 80px rgba(0,0,0,0.8); } }
 
@@ -253,8 +259,21 @@
         .app-shell.nav-open .view-settings { transform: translateX(0); opacity: 1; pointer-events: all; }
 
         .metronome-housing { position: relative; width: 100%; height: 100%; background-color: var(--housing-base); background-image: var(--housing-texture); background-size: var(--housing-texture-size, auto); display: flex; flex-direction: column; overflow: hidden; transition: box-shadow 0.05s ease-out; }
-        .metronome-housing.beat-flash { box-shadow: inset 0 0 0 4px var(--metal-light), inset 0 0 40px 10px var(--ambient-color); }
-        @media (min-width: 600px) { .metronome-housing.beat-flash { box-shadow: none; } }
+        /* The border pulse snaps on with the beat and fades out — a box-shadow
+           transition would ramp it in ~50ms late, which reads as out of sync. */
+        .metronome-housing.beat-flash { animation: housing-flash 0.12s ease-out; }
+        .metronome-housing.beat-flash.accent-beat { animation: housing-flash-accent 0.12s ease-out; }
+        @keyframes housing-flash {
+            0% { box-shadow: inset 0 0 0 4px var(--metal-light), inset 0 0 40px 10px var(--ambient-color); }
+            100% { box-shadow: inset 0 0 0 4px transparent, inset 0 0 40px 10px transparent; }
+        }
+        @keyframes housing-flash-accent {
+            0% { box-shadow: inset 0 0 0 4px var(--signal-color), inset 0 0 40px 10px var(--ambient-color); }
+            100% { box-shadow: inset 0 0 0 4px transparent, inset 0 0 40px 10px transparent; }
+        }
+        @media (min-width: 600px) {
+            .metronome-housing.beat-flash, .metronome-housing.beat-flash.accent-beat { box-shadow: none; animation: none; }
+        }
 
         .metronome-housing::after { content: ''; position: absolute; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.12'/%3E%3C/svg%3E"); pointer-events: none; z-index: 1; opacity: 0.5; mix-blend-mode: overlay; }
 
@@ -264,6 +283,7 @@
         .time-sig-display { position: absolute; top: 50%; right: 10px; transform: translateY(-50%); color: var(--metal-base); font-family: var(--font-display); font-weight: 700; font-size: 20px; background: rgba(0,0,0,0.3); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border-color); z-index: 20; }
         .bpm-value { font-family: var(--font-display); font-weight: 900; font-size: clamp(42px, 10dvh, 64px); line-height: 1; color: var(--metal-light); text-shadow: 0 0 20px var(--metal-dark); transition: color 0.05s ease, text-shadow 0.05s ease; }
         .bpm-value.tick { color: #fff; text-shadow: 0 0 30px var(--signal-glow); }
+        .bpm-value.tick.accent-beat { color: var(--signal-color); text-shadow: 0 0 30px var(--signal-color); }
         .bpm-label { font-size: clamp(8px, 1.5dvw, 10px); color: var(--metal-dark); letter-spacing: 0.3em; text-transform: uppercase; margin-top: 6px; font-weight: 700; }
         .bpm-marking { font-family: var(--font-display); font-style: italic; font-size: clamp(12px, 2dvw, 14px); color: var(--metal-base); margin-top: 2px; }
 
@@ -317,6 +337,7 @@
         .led-bars { display: flex; gap: 12px; justify-content: center; flex-wrap: nowrap; max-width: 100%; overflow: hidden; }
         .led-bar { width: 12px; height: 40px; background: var(--housing-shadow); border-radius: 6px; transition: background 0.1s, height 0.1s; flex-shrink: 0; }
         .led-bar.active { background: var(--metal-base); height: 50px; box-shadow: 0 0 15px var(--metal-base); }
+        .led-bar.accent.active { background: var(--signal-color); height: 50px; box-shadow: 0 0 15px var(--signal-color); }
         
         .l-style-matrix .led-orb { display: none; }
         .l-style-matrix .led-bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 80px; }
@@ -335,11 +356,11 @@
         .ctrl-btn.active { background: var(--metal-base); color: var(--btn-active-text); border-color: var(--metal-light); box-shadow: 0 0 12px var(--metal-base); }
         
         .tap-btn { border-color: var(--accent-btn-bg); color: var(--accent-btn-bg); background: rgba(0,0,0,0.2); }
-        .tap-btn:active { background: var(--accent-btn-bg); color: var(--accent-btn-text); box-shadow: 0 0 15px var(--signal-glow); transform: scale(0.95); }
-        .play-btn { width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, var(--accent-btn-bg), var(--housing-shadow)); border: 3px solid var(--housing-shadow); margin: 0 auto; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 16px rgba(0,0,0,0.8), 0 0 30px var(--signal-glow); transition: transform 0.15s ease; }
+        .tap-btn:active { background: var(--accent-btn-bg); color: var(--accent-btn-text); box-shadow: 0 0 15px var(--btn-glow); transform: scale(0.95); }
+        .play-btn { width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, var(--accent-btn-bg), var(--housing-shadow)); border: 3px solid var(--housing-shadow); margin: 0 auto; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 16px rgba(0,0,0,0.8), 0 0 30px var(--btn-glow); transition: transform 0.15s ease; }
         .play-btn:hover { transform: scale(1.05); }
         .play-btn:active { transform: scale(0.95); }
-        .play-btn.playing { background: radial-gradient(circle at 30% 30%, var(--metal-light), var(--metal-base)); box-shadow: 0 8px 16px rgba(0,0,0,0.8), 0 0 35px var(--metal-base); }
+        .play-btn.playing { background: radial-gradient(circle at 30% 30%, var(--metal-light), var(--metal-base)); box-shadow: 0 8px 16px rgba(0,0,0,0.8), 0 0 35px var(--btn-glow); }
         .play-icon { width: 0; height: 0; border-top: 10px solid transparent; border-bottom: 10px solid transparent; border-left: 16px solid var(--accent-btn-text); margin-left: 4px; }
         .pause-icon { width: 14px; height: 18px; border-left: 5px solid var(--accent-btn-text); border-right: 5px solid var(--accent-btn-text); box-sizing: border-box; }
         .more-btn i { width: 12px; height: 12px; margin-left: 4px; pointer-events: none; }
@@ -374,6 +395,7 @@
         .swatch.active { border-color: var(--metal-light); box-shadow: 0 0 12px var(--metal-base); transform: scale(1.05); }
         .swatch span { background: rgba(0,0,0,0.7); padding: 2px 6px; border-radius: 4px; color: #fff; }
 
+        .s-random { background: linear-gradient(135deg, #ff0000, #ff8800, #ffff00, #00cc88, #00aaff, #aa00ff, #ff00aa); }
         .s-walnut { background: linear-gradient(145deg, #5d4037, #2b1b17); }
         .s-cyberpunk { background: linear-gradient(135deg, #050a05, #00ff00); }
         .s-bubblegum { background: linear-gradient(135deg, #14081a, #ff00ff); }
