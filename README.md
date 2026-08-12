@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Metronoma — Precision Metronome
 
-## Getting Started
+![Metronoma preview](/public/preview.png)
 
-First, run the development server:
+A browser-based precision metronome built for musicians. Everything you need to keep time: accurate lookahead audio, tap tempo, flexible time signatures, and a wide range of visual feedback — from classic mechanical metronome displays to colorful canvas rhythm effects.
+
+Runs entirely in the browser, installable as a PWA, and ready for offline practice.
+
+## Commands
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run dev            # start the dev server (app at /)
+npm run lint           # ESLint over the whole repo
+npm run build          # production build + TypeScript check
+npm run start          # serve the production build
+npm run generate:icons # regenerate PWA/app icons
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Features
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Accurate timing** — lookahead Web Audio scheduler for reliable, latency-free beats.
+- **8 sound presets** — analog, digital, wood, clave, drum, bell, tabla, and voice, each with independent accent and regular volumes.
+- **Haptic feedback** — vibrates in sync with the beat on supported devices.
+- **3 mechanical visualizers** — pendulum (5 styles), chronograph, and LED.
+- **19 canvas effects** — sine, pulse, equalizer, cardio, waves, march, cymatics, bounce, rain, candle, bubbles, warp, orbit, burst, spiral, hearts, stars, dust, and ripple.
+- **Tap tempo** — tap to find the beat, or use the 40–240 BPM slider.
+- **Tempo markings** — Largo through Prestissimo.
+- **Time signatures** — 2/4, 3/4, 4/4, 6/8, plus a "More" popover with 1/4, 2/2, 3/8, 5/4, 5/8, 7/4, 7/8, 9/8, 11/8, and 12/8.
+- **Settings panel** — pick visualizer and effect styles, 15 themes, ambient light modes with custom color picker, accent downbeat, pendulum motion, haptics toggles, and swing-angle control.
+- **Keyboard shortcuts** — Space toggles play/pause, Esc closes the settings or popover.
+- **Installable PWA** — full app icons, manifest, and offline-ready static build.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Project Structure
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+app/                   Next.js App Router routes, metadata, and generated icons
+components/            MetronomeApp root, engine modules, and all UI views
+  metronome/
+    engine/            framework-agnostic engine: audio, tempo, haptics, canvas effects
+    view/              main view (housing + stage + controls), settings view
+    bpm/               tempo display and time-signature label
+    controls/          play button, tempo slider, time-signature picker
+    stage/             pendulum, chronograph, and LED visualizers
+    settings/          settings panel UI
+scripts/
+  generate-icons.mjs   procedural SVG/PNG/ICO icon generator (zero image dependencies)
+public/                static assets, PWA icons, reference implementation served at /reference.html
+```

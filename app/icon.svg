@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6f4c3d"/>
+      <stop offset="0.45" stop-color="#452c20"/>
+      <stop offset="1" stop-color="#100805"/>
+    </linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6b452e"/>
+      <stop offset="0.5" stop-color="#3e2618"/>
+      <stop offset="1" stop-color="#1d1009"/>
+    </linearGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2c98a"/>
+      <stop offset="0.5" stop-color="#cd7f32"/>
+      <stop offset="1" stop-color="#8c5a2b"/>
+    </linearGradient>
+    <radialGradient id="pivot" cx="0.35" cy="0.35" r="0.9">
+      <stop offset="0" stop-color="#f2c98a"/>
+      <stop offset="0.7" stop-color="#cd7f32"/>
+      <stop offset="1" stop-color="#8c5a2b"/>
+    </radialGradient>
+  </defs>
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="url(#bg)"/>
+  <path d="M 208 110 Q 304 110 326 132 Q 452 468 430 490 Q 82 490 60 468 Q 60 132 208 110 Z" fill="url(#wood)" stroke="#8c5a2b" stroke-width="5.5" stroke-linejoin="round"/>
+  <g opacity="0.45">
+    <path d="M 210 118 Q 302 118 318 134 Q 444 466 428 482 Q 84 482 68 466 Q 68 134 210 118 Z" fill="none" stroke="#543417" stroke-width="1.6"/>
+  </g>
+  <path d="M 215.25 349.72 A 196 196 0 0 1 444.41 212.02" stroke="#8c5a2b" stroke-width="13" stroke-linecap="round" fill="none"/>
+  <line x1="273.14" y1="321.1" x2="276.28" y2="350.94" stroke="#f2c98a" stroke-width="6" stroke-linecap="round"/>
+    <line x1="327.89" y1="305.4" x2="341.04" y2="332.37" stroke="#f2c98a" stroke-width="6" stroke-linecap="round"/>
+    <line x1="373.97" y1="271.92" x2="395.55" y2="292.76" stroke="#f2c98a" stroke-width="6" stroke-linecap="round"/>
+    <line x1="405.82" y1="224.7" x2="433.23" y2="236.91" stroke="#f2c98a" stroke-width="6" stroke-linecap="round"/>
+  <g transform="rotate(24 256 158)">
+    <path d="M 256 158 L 352.8 375.42" stroke="url(#brass)" stroke-width="9" stroke-linecap="round"/>
+    <rect x="222" y="352" width="68" height="28" rx="7" fill="url(#brass)"/>
+    <circle cx="256" cy="366" r="7" fill="#543417"/>
+  </g>
+  <circle cx="256" cy="158" r="23" fill="url(#pivot)" stroke="#543417" stroke-width="5"/>
+  <circle cx="256" cy="96" r="12.5" fill="url(#pivot)" stroke="#543417" stroke-width="2.5"/>
+  <circle cx="256" cy="462" r="34" fill="#e84b3c" opacity="0.26"/>
+  <circle cx="256" cy="462" r="22" fill="none" stroke="#e84b3c" stroke-width="5" opacity="0.35"/>
+  <circle cx="256" cy="462" r="15" fill="#e84b3c"/>
+</svg>
