@@ -5,6 +5,7 @@ import { MetronomeEngine } from "@/engine";
 import { getTokens } from "@/theme/useTheme";
 import SettingsPanel from "@/components/settings/SettingsPanel";
 import HousingBeatFlash from "@/components/stage/HousingBeatFlash";
+import { usePlaybackKeepAwake } from "@/components/system/PlaybackKeepAwake";
 import { useSystemChrome } from "@/components/system/SystemChrome";
 import MainView from "@/components/view/MainView";
 import { getScreenCornerRadius } from "@/utils/screenShape";
@@ -36,6 +37,7 @@ export default function MetronomeApp() {
   }, []);
   const showStatusBar = ui.showStatusBar === true;
   const statusBarEl = useSystemChrome(showStatusBar, tokens.housingBase);
+  usePlaybackKeepAwake(ui.isPlaying);
 
   useEffect(() => {
     void engine.attach();

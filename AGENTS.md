@@ -60,6 +60,7 @@ From `_reference/web/components/metronome/engine/types.ts` / `src/engine/types.t
 - Tap tempo; 40–240 BPM; Largo→Prestissimo; signatures main + More
 - Settings: visualizers, themes (**15** + Random), ambient, motion, swing, volumes, status bar, reset
 - Persistence: `precisionMetronome` (AsyncStorage)
+- Screen stays awake only while playing (`expo-keep-awake`)
 
 ## Rules
 

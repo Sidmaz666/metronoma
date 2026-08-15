@@ -410,6 +410,7 @@ Dev: `cd mobile && npx expo start` then keep Metro alive; `adb reverse tcp:8081 
 | 2026-08-13 | Full-viewport beat flash; no bottom footer gap (inset inside controls); chronograph Skia rewrite; APK `store/metronoma-1.0.2.apk` |
 | 2026-08-13 | Chronograph View-parity rewrite (classic/minimal/radar); curved-screen pulse radius heuristic; APK `store/metronoma-1.0.3.apk` |
 | 2026-08-13 | LED matrix: true 4×4 grid (80px / gap 6), accent cells `i < barsPerBeat`, orb clamp size |
+| 2026-08-15 | **Keep-awake while playing:** `expo-keep-awake` FLAG_KEEP_SCREEN_ON only during playback; APK `store/metronoma-1.0.5.apk` |
 
 ---
 

@@ -2,7 +2,7 @@
 
 A precision metronome for Android — expressive visuals, solid timing, and deep customization. Built with **Expo / React Native** at the repository root.
 
-Package: `com.metronoma.app` · Version **1.0.4**
+Package: `com.metronoma.app` · Version **1.0.5**
 
 ---
 
@@ -40,6 +40,7 @@ Metronoma keeps time with a lookahead audio scheduler (40–240 BPM) and syncs e
 - Ambient lighting: Pulse, RGB, Static, Off — custom color + glow opacity
 - Pendulum swing angle and motion toggle
 - Immersive fullscreen by default (no status bar); optional **Show Status Bar** in Settings
+- Screen stays awake **only while playing** (released on pause/stop)
 - Safe areas kept for camera cutout / home gesture even when bars are hidden
 
 ### Persistence
@@ -49,12 +50,12 @@ Settings save under AsyncStorage key `precisionMetronome`.
 
 ## Install the APK
 
-Download **metronoma-1.0.4.apk** from [GitHub Releases](https://github.com/Sidmaz666/metronoma/releases).
+Download **metronoma-1.0.5.apk** from [GitHub Releases](https://github.com/Sidmaz666/metronoma/releases).
 
 Sideload on Android (USB debugging):
 
 ```bash
-adb install -r metronoma-1.0.4.apk
+adb install -r metronoma-1.0.5.apk
 ```
 
 Or copy the file to the phone and open it (allow install from unknown sources if prompted).
@@ -80,7 +81,7 @@ npm run generate:icons    # icons + splash + adaptive assets
 Release APK:
 
 ```bash
-cd android && ./gradlew assembleRelease -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
+cd android && ./gradlew assembleRelease -PreactNativeArchitectures=armeabi-v7a,arm64-v8a,x86_64
 # → android/app/build/outputs/apk/release/app-release.apk
 ```
 
