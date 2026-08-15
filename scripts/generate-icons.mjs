@@ -1,18 +1,22 @@
 /**
- * Metronoma icon generator.
+ * Metronoma icon + splash generator.
  *
  * Renders the brand mark — a classic wooden metronome (case, finial, pivot,
  * tapered pendulum rod, sliding weight block, engraved brass scale arc and a
  * glowing signal-red beat dot) — procedurally via signed-distance fields
- * (no image dependencies) and emits every icon the app needs for production:
+ * (no image dependencies) and emits every icon the Expo app + reference need:
  *
- *   app/icon.svg                    SVG favicon (Next.js convention)
- *   app/icon.png                    PNG favicon 512
- *   app/apple-icon.png              iOS home-screen icon 180 (full-bleed square)
- *   app/favicon.ico                 legacy ICO (wraps a 32px PNG)
- *   public/icons/icon-192.png       PWA install icon 192
- *   public/icons/icon-512.png       PWA install icon 512
- *   public/icons/maskable-icon-512.png  PWA maskable icon (safe-zone padded)
+ *   assets/icon.png                         Expo app icon 1024
+ *   assets/adaptive-icon.png                Expo adaptive foreground 1024
+ *   assets/android-icon-foreground.png      Adaptive foreground 1024
+ *   assets/android-icon-background.png      Solid wood-dark adaptive bg
+ *   assets/android-icon-monochrome.png      Monochrome silhouette 1024
+ *   assets/splash-icon.png                  Splash centered mark 1024
+ *   assets/splash.png                       Full splash 1284×2778 (#080605)
+ *   assets/favicon.png                      Web favicon 48
+ *   public/icons/icon-192.png               Reference / archive PWA 192
+ *   public/icons/icon-512.png               Reference / archive PWA 512
+ *   public/icons/maskable-icon-512.png      Maskable 512
  *
  * Run: npm run generate:icons
  */
@@ -384,6 +388,72 @@ function encodeICO(png) {
   return Buffer.concat([header, entry, png]);
 }
 
+/** Solid fill PNG (adaptive background / splash plate). */
+function renderSolid(width, height, rgb) {
+  const buf = Buffer.alloc(width * height * 4);
+  for (let i = 0; i < width * height; i++) {
+    const o = i * 4;
+    buf[o] = rgb[0];
+    buf[o + 1] = rgb[1];
+    buf[o + 2] = rgb[2];
+    buf[o + 3] = 255;
+  }
+  return encodePNG(width, height, buf);
+}
+
+/**
+ * Full-bleed splash: room bg (#080605) + centered brand mark (apple mode).
+ * Matches Expo splash contain layout on dark plate.
+ */
+function renderSplash(width, height) {
+  const bg = [0x08, 0x06, 0x05];
+  const buf = Buffer.alloc(width * height * 4);
+  const iconSize = Math.round(Math.min(width, height) * 0.48);
+  const ox = Math.floor((width - iconSize) / 2);
+  const oy = Math.floor((height - iconSize) / 2);
+  const k = 512 / iconSize;
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const o = (y * width + x) * 4;
+      const ix = x - ox;
+      const iy = y - oy;
+      if (ix >= 0 && iy >= 0 && ix < iconSize && iy < iconSize) {
+        const [r, g, b, a] = sample((ix + 0.5) * k, (iy + 0.5) * k, "apple");
+        const aa = a / 255;
+        buf[o] = Math.round(r * aa + bg[0] * (1 - aa));
+        buf[o + 1] = Math.round(g * aa + bg[1] * (1 - aa));
+        buf[o + 2] = Math.round(b * aa + bg[2] * (1 - aa));
+        buf[o + 3] = 255;
+      } else {
+        buf[o] = bg[0];
+        buf[o + 1] = bg[1];
+        buf[o + 2] = bg[2];
+        buf[o + 3] = 255;
+      }
+    }
+  }
+  return encodePNG(width, height, buf);
+}
+
+/** Flat monochrome silhouette for Android themed icons. */
+function renderMonochrome(size) {
+  const buf = Buffer.alloc(size * size * 4);
+  const k = 512 / size;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const [, , , a] = sample((x + 0.5) * k, (y + 0.5) * k, "maskable");
+      const o = (y * size + x) * 4;
+      // white glyph on transparent — Android tints it
+      buf[o] = 255;
+      buf[o + 1] = 255;
+      buf[o + 2] = 255;
+      buf[o + 3] = a > 40 ? 255 : 0;
+    }
+  }
+  return encodePNG(size, size, buf);
+}
+
 // ---------------------------------------------------------------------------
 // SVG (generated from the same scene constants for visual consistency)
 // ---------------------------------------------------------------------------
@@ -490,13 +560,20 @@ function buildSVG() {
 // ---------------------------------------------------------------------------
 
 const targets = [
-  { file: "app/icon.svg", write: () => buildSVG() },
-  { file: "app/icon.png", write: () => renderPNG(512) },
-  { file: "app/apple-icon.png", write: () => renderPNG(180, "apple") },
-  { file: "app/favicon.ico", write: () => encodeICO(renderPNG(32)) },
+  // Expo native assets (repo root)
+  { file: "assets/icon.png", write: () => renderPNG(1024, "apple") },
+  { file: "assets/adaptive-icon.png", write: () => renderPNG(1024, "maskable") },
+  { file: "assets/android-icon-foreground.png", write: () => renderPNG(1024, "maskable") },
+  { file: "assets/android-icon-background.png", write: () => renderSolid(1024, 1024, [0x08, 0x06, 0x05]) },
+  { file: "assets/android-icon-monochrome.png", write: () => renderMonochrome(1024) },
+  { file: "assets/splash-icon.png", write: () => renderPNG(1024, "apple") },
+  { file: "assets/splash.png", write: () => renderSplash(1284, 2778) },
+  { file: "assets/favicon.png", write: () => renderPNG(48) },
+  // Reference / archive PWA (kept in sync)
   { file: "public/icons/icon-192.png", write: () => renderPNG(192) },
   { file: "public/icons/icon-512.png", write: () => renderPNG(512) },
   { file: "public/icons/maskable-icon-512.png", write: () => renderPNG(512, "maskable") },
+  { file: "public/icons/icon.svg", write: () => buildSVG() },
 ];
 
 for (const t of targets) {

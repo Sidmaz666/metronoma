@@ -1,0 +1,77 @@
+{
+  "expo": {
+    "name": "Metronoma",
+    "slug": "metronoma",
+    "version": "1.0.4",
+    "orientation": "portrait",
+    "scheme": "metronoma",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#080605",
+      "dark": {
+        "image": "./assets/splash-icon.png",
+        "resizeMode": "contain",
+        "backgroundColor": "#080605"
+      }
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.metronoma.app",
+      "buildNumber": "1",
+      "infoPlist": {
+        "UIStatusBarStyle": "UIStatusBarStyleLightContent",
+        "UIViewControllerBasedStatusBarAppearance": false
+      }
+    },
+    "android": {
+      "package": "com.metronoma.app",
+      "versionCode": 5,
+      "softwareKeyboardLayoutMode": "pan",
+      "adaptiveIcon": {
+        "backgroundColor": "#080605",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "androidStatusBar": {
+      "barStyle": "light-content",
+      "backgroundColor": "#00000000",
+      "translucent": true,
+      "hidden": true
+    },
+    "androidNavigationBar": {
+      "backgroundColor": "#00000000",
+      "barStyle": "light-content",
+      "visible": "immersive"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "backgroundColor": "#080605",
+      "themeColor": "#080605"
+    },
+    "plugins": [
+      "expo-font",
+      "expo-audio",
+      "expo-navigation-bar",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 240,
+          "resizeMode": "contain",
+          "backgroundColor": "#080605",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#080605"
+          }
+        }
+      ]
+    ]
+  }
+}
